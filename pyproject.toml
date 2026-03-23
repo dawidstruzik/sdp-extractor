@@ -1,0 +1,48 @@
+[project]
+name = "symrise-sdp"
+version = "0.1.0"
+description = "Extract table schemas from Spark Declarative Pipeline definitions without running the pipeline"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "pyspark[pipelines]>=4.1.1",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.15.7",
+    "ty>=0.0.24",
+]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E",     # pycodestyle errors
+    "W",     # pycodestyle warnings
+    "F",     # pyflakes
+    "I",     # isort
+    "UP",    # pyupgrade
+    "B",     # flake8-bugbear
+    "SIM",   # flake8-simplify
+    "TCH",   # flake8-type-checking
+    "RUF",   # ruff-specific rules
+]
+
+[tool.ruff.lint.per-file-ignores]
+# spark is injected as a global by the Databricks runtime, not defined in the module
+"example_pipeline.py" = ["F821"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["schema_extractor"]
+
+[tool.ty.environment]
+python-version = "3.13"
+
+[[tool.ty.overrides]]
+# spark is injected as a global by the Databricks runtime
+include = ["example_pipeline.py"]
+[tool.ty.overrides.rules]
+unresolved-reference = "ignore"

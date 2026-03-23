@@ -1,0 +1,245 @@
+{
+  "pipeline_tables": [
+    {
+      "name": "bronze_raw_materials",
+      "kind": "materialized_view",
+      "comment": "Raw materials master data from ERP",
+      "schema_source": "struct_type",
+      "columns": [
+        {
+          "name": "material_id",
+          "nullable": false,
+          "type": "string"
+        },
+        {
+          "name": "material_name",
+          "nullable": true,
+          "type": "string"
+        },
+        {
+          "name": "cas_number",
+          "nullable": true,
+          "type": "string"
+        },
+        {
+          "name": "category",
+          "nullable": true,
+          "type": "string"
+        },
+        {
+          "name": "unit_price",
+          "nullable": true,
+          "type": "double"
+        },
+        {
+          "name": "unit_of_measure",
+          "nullable": true,
+          "type": "string"
+        },
+        {
+          "name": "is_active",
+          "nullable": false,
+          "type": "boolean"
+        },
+        {
+          "name": "created_at",
+          "nullable": true,
+          "type": "timestamp"
+        }
+      ]
+    },
+    {
+      "name": "bronze_formulations",
+      "kind": "materialized_view",
+      "comment": "Fragrance formulation recipes",
+      "schema_source": "ddl_string",
+      "columns": [
+        {
+          "name": "formulation_id",
+          "nullable": false,
+          "type": "string"
+        },
+        {
+          "name": "formulation_name",
+          "nullable": true,
+          "type": "string"
+        },
+        {
+          "name": "version",
+          "nullable": true,
+          "type": "int"
+        },
+        {
+          "name": "status",
+          "nullable": true,
+          "type": "string"
+        },
+        {
+          "name": "created_by",
+          "nullable": true,
+          "type": "string"
+        },
+        {
+          "name": "created_at",
+          "nullable": true,
+          "type": "timestamp"
+        }
+      ]
+    },
+    {
+      "name": "silver_quality_checks",
+      "kind": "streaming_table",
+      "comment": "Quality check results stream",
+      "schema_source": "struct_type",
+      "columns": [
+        {
+          "name": "check_id",
+          "nullable": false,
+          "type": "string"
+        },
+        {
+          "name": "material_id",
+          "nullable": false,
+          "type": "string"
+        },
+        {
+          "name": "batch_id",
+          "nullable": false,
+          "type": "string"
+        },
+        {
+          "name": "check_type",
+          "nullable": true,
+          "type": "string"
+        },
+        {
+          "name": "result_value",
+          "nullable": true,
+          "type": "double"
+        },
+        {
+          "name": "threshold_min",
+          "nullable": true,
+          "type": "double"
+        },
+        {
+          "name": "threshold_max",
+          "nullable": true,
+          "type": "double"
+        },
+        {
+          "name": "passed",
+          "nullable": false,
+          "type": "boolean"
+        },
+        {
+          "name": "checked_at",
+          "nullable": false,
+          "type": "timestamp"
+        }
+      ],
+      "partition_cols": [
+        "check_type"
+      ],
+      "cluster_by": [
+        "material_id"
+      ]
+    },
+    {
+      "name": "silver_formulation_details",
+      "kind": "materialized_view",
+      "comment": "Enriched formulation data with ingredient list",
+      "schema_source": "struct_type",
+      "columns": [
+        {
+          "name": "formulation_id",
+          "nullable": false,
+          "type": "string"
+        },
+        {
+          "name": "formulation_name",
+          "nullable": true,
+          "type": "string"
+        },
+        {
+          "name": "version",
+          "nullable": true,
+          "type": "int"
+        },
+        {
+          "name": "ingredients",
+          "nullable": true,
+          "type": "array<struct<material_id:string,percentage:double,material_name:string>>",
+          "element": {
+            "type": "struct<material_id:string,percentage:double,material_name:string>",
+            "fields": [
+              {
+                "name": "material_id",
+                "nullable": false,
+                "type": "string"
+              },
+              {
+                "name": "percentage",
+                "nullable": false,
+                "type": "double"
+              },
+              {
+                "name": "material_name",
+                "nullable": true,
+                "type": "string"
+              }
+            ]
+          }
+        },
+        {
+          "name": "total_cost",
+          "nullable": true,
+          "type": "double"
+        },
+        {
+          "name": "is_compliant",
+          "nullable": true,
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "gold_material_summary",
+      "kind": "materialized_view",
+      "comment": "Aggregated material usage and cost summary",
+      "schema_source": "none"
+    },
+    {
+      "name": "staging_lookup",
+      "kind": "temporary_view",
+      "comment": null,
+      "schema_source": "none"
+    }
+  ],
+  "pipeline_flows": [
+    {
+      "name": "bronze_raw_materials",
+      "target": "bronze_raw_materials"
+    },
+    {
+      "name": "bronze_formulations",
+      "target": "bronze_formulations"
+    },
+    {
+      "name": "silver_quality_checks",
+      "target": "silver_quality_checks"
+    },
+    {
+      "name": "silver_formulation_details",
+      "target": "silver_formulation_details"
+    },
+    {
+      "name": "gold_material_summary",
+      "target": "gold_material_summary"
+    },
+    {
+      "name": "staging_lookup",
+      "target": "staging_lookup"
+    }
+  ]
+}
